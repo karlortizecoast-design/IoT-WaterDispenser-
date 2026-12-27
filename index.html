@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#102c35" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Automatic Water Dispenser" />
+    <title>ESP32 Water Dispenser Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">
+            <span></span>
+          </div>
+          <div>
+            <h1>Automatic Water Dispenser</h1>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Dashboard sections">
+          <a class="active" href="#overview">
+            <span class="icon">01</span>
+            <span>Overview</span>
+          </a>
+          <a href="#controls">
+            <span class="icon">02</span>
+            <span>Auto Mode</span>
+          </a>
+          <a href="#manual">
+            <span class="icon">03</span>
+            <span>Manual Mode</span>
+          </a>
+          <a href="#lock">
+            <span class="icon">04</span>
+            <span>Lock</span>
+          </a>
+        </nav>
+
+        <section class="connection-panel" aria-label="ESP32 connection">
+          <div class="status-row">
+            <span class="status-dot online" id="connectionDot"></span>
+            <div>
+              <p>System Online</p>
+              <strong id="deviceIp">192.168.4.21</strong>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="dashboard">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Automatic Water Dispenser</p>
+            <h2>Dashboard</h2>
+          </div>
+          <div class="topbar-actions">
+            <span class="update-chip last-updated" id="lastUpdatedText">Last updated: Now</span>
+            <button class="icon-button" id="refreshBtn" aria-label="Refresh dashboard" title="Refresh dashboard">
+              ↻
+            </button>
+            <button class="danger-button" id="emergencyStopBtn" title="Immediately stop the pump">Stop Pump</button>
+            <button class="primary-button" id="connectBtn" title="Toggle ESP32 connection">Connected</button>
+          </div>
+        </header>
+
+        <section class="page overview-page active" id="overview">
+          <section class="hero-band">
+            <div class="hero-water-motion" aria-hidden="true">
+              <span class="flow-line"></span>
+              <span class="particle particle-1"></span>
+              <span class="particle particle-2"></span>
+              <span class="particle particle-3"></span>
+              <span class="particle particle-4"></span>
+              <span class="particle particle-5"></span>
+            </div>
+
+            <div class="hero-copy">
+              <div class="hero-status-copy">
+                <p class="eyebrow">Current Status</p>
+                <h3 id="heroStatus">Auto mode ready</h3>
+              </div>
+              <div class="metric-strip">
+                <div>
+                  <span>Water Level</span>
+                  <strong id="waterPercentText">74%</strong>
+                </div>
+                <div>
+                  <span>Pump</span>
+                  <strong id="pumpStateText">Idle</strong>
+                </div>
+                <div>
+                  <span>Mode</span>
+                  <strong id="modeText">Auto</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="quick-safety" aria-label="Quick safety status">
+              <p class="eyebrow">Quick Safety</p>
+              <div class="safety-row" title="Shows whether dashboard controls are locked">
+                <span>Lock</span>
+                <strong id="safetyLockText">Unlocked</strong>
+              </div>
+              <div class="safety-row" title="Shows whether low-water protection is enabled">
+                <span>Guard</span>
+                <strong id="safetyGuardText">Enabled</strong>
+              </div>
+              <div class="safety-row" title="Shows whether dispensing controls are available">
+                <span>Access</span>
+                <strong id="safetyAccessText">Allowed</strong>
+              </div>
+            </div>
+
+            <div class="tank-visual" aria-label="Water tank level">
+              <div class="tank">
+                <div class="water" id="tankWater"></div>
+                <div class="tank-shine"></div>
+              </div>
+              <div class="sensor-pill">
+                <span>Ultrasonic</span>
+                <strong id="distanceText">8.4 cm</strong>
+              </div>
+              <small class="tank-note">Container height: 26 cm</small>
+            </div>
+          </section>
+
+          <section class="cards-grid" aria-label="System summary">
+            <article class="stat-card">
+              <span class="card-icon">💧</span>
+              <p>Tank Level</p>
+              <strong id="levelCard">74%</strong>
+              <small id="levelHint">Healthy supply</small>
+            </article>
+            <article class="stat-card">
+              <span class="card-icon">🔍</span>
+              <p>IR Cup Sensor</p>
+              <strong id="cupCard">Waiting</strong>
+              <small>Hands-free dispensing</small>
+            </article>
+            <article class="stat-card">
+              <span class="card-icon">🚰</span>
+              <p>Pump State</p>
+              <strong id="pumpCard">Idle</strong>
+              <small>Smart delay enabled</small>
+            </article>
+            <article class="stat-card">
+              <span class="card-icon">📶</span>
+              <p>ESP32 Status</p>
+              <strong id="cloudCard">Online</strong>
+              <small id="esp32Hint">ESP32 connected</small>
+            </article>
+          </section>
+
+          <section class="activity-panel" aria-label="Activity log">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Activity Log</p>
+                <h3>Recent system events</h3>
+              </div>
+              <div class="activity-actions">
+                <span class="update-chip" id="activityCount">0 events</span>
+                <button class="small-button" id="activityToggleBtn" aria-expanded="true">Hide</button>
+              </div>
+            </div>
+            <div class="activity-list" id="activityLog"></div>
+          </section>
+        </section>
+
+        <section class="page mode-page" id="controls">
+          <article class="control-panel auto-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Automatic Mode</p>
+                <h3>Hands-free dispensing</h3>
+              </div>
+              <button class="mode-button selected" id="autoModeBtn">Use Auto Mode</button>
+            </div>
+
+            <div class="mode-layout">
+              <div class="mode-copy">
+                <h4>How it works</h4>
+                <p>The IR sensor watches for a cup. Once detected, the ESP32 starts the pump automatically and applies a 2 seconds delay before another dispense can happen.</p>
+              </div>
+              <div class="workflow-list">
+                <div>
+                  <strong>1</strong>
+                  <span>Cup detected by IR sensor</span>
+                </div>
+                <div>
+                  <strong>2</strong>
+                  <span>Water level guard checks tank supply</span>
+                </div>
+                <div>
+                  <strong>3</strong>
+                  <span>Pump runs, then 2 seconds delay to prevent spam</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-actions">
+              <label class="toggle-row">
+                <span>
+                  <strong>Auto Refill Guard</strong>
+                  <small>Blocks dispensing when tank is low</small>
+                </span>
+                <input type="checkbox" id="guardToggle" checked />
+              </label>
+            </div>
+
+            <section class="cards-grid" aria-label="System summary">
+              <article class="stat-card">
+                <span class="card-icon">💧</span>
+                <p>Tank Level</p>
+                <strong id="levelCard">74%</strong>
+                <small id="levelHint">Healthy supply</small>
+              </article>
+              <article class="stat-card">
+                  <span class="card-icon">🔍</span>
+                <p>IR Cup Sensor</p>
+                <strong id="cupCard">Waiting</strong>
+                <small>Hands-free dispensing</small>
+              </article>
+              <article class="stat-card">
+                  <span class="card-icon">🚰</span>
+                <p>Pump State</p>
+                <strong id="pumpCard">Idle</strong>
+                <small>Smart delay enabled</small>
+              </article>
+              <article class="stat-card">
+                  <span class="card-icon">📶</span>
+                <p>ESP32 Status</p>
+                <strong id="cloudCard">Online</strong>
+                <small id="esp32Hint">ESP32 connected</small>
+              </article>
+            </section>
+          </article>
+        </section>
+
+        <section class="page mode-page" id="manual">
+          <article class="control-panel manual-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Manual Mode</p>
+                <h3>Remote pump control</h3>
+              </div>
+              <button class="mode-button" id="manualModeBtn">Use Manual Mode</button>
+            </div>
+
+            <div class="mode-layout">
+              <div class="mode-copy">
+                <h4>Operator control</h4>
+                <p>Manual mode lets a user control dispensing from the dashboard. Use this when you need controlled dispensing without relying on cup detection.</p>
+              </div>
+              <div class="manual-status">
+                <div>
+                  <span>Current Mode</span>
+                  <strong id="manualModeStatus">Auto</strong>
+                </div>
+                <div>
+                  <span>Pump Command</span>
+                  <strong id="manualPumpStatus">Idle</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-actions">
+              <div class="pump-toggle" role="group" aria-label="Manual pump control">
+                <button class="pump-option pump-on" id="pumpOnBtn">
+                  <span>ON</span>
+                  <small>Start dispense</small>
+                </button>
+                <button class="pump-option pump-off selected" id="pumpOffBtn">
+                  <span>OFF</span>
+                  <small>Stop pump</small>
+                </button>
+              </div>
+            </div>
+
+            <section class="cards-grid" aria-label="System summary">
+              <article class="stat-card">
+                <span class="card-icon">💧</span>
+                <p>Tank Level</p>
+                <strong id="levelCard">74%</strong>
+                <small id="levelHint">Healthy supply</small>
+              </article>
+              <article class="stat-card">
+                <span class="card-icon">🔍</span>
+                <p>IR Cup Sensor</p>
+                <strong id="cupCard">Waiting</strong>
+                <small>Hands-free dispensing</small>
+              </article>
+              <article class="stat-card">
+                <span class="card-icon">🚰</span>
+                <p>Pump State</p>
+                <strong id="pumpCard">Idle</strong>
+                <small>Smart delay enabled</small>
+              </article>
+              <article class="stat-card">
+                <span class="card-icon">📶</span>
+                <p>ESP32 Status</p>
+                <strong id="cloudCard">Online</strong>
+                <small id="esp32Hint">ESP32 connected</small>
+              </article>
+            </section>
+          </article>
+        </section>
+
+        <section class="page mode-page" id="lock">
+          <article class="control-panel lock-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Lock Control</p>
+                <h3>Dashboard safety lock</h3>
+              </div>
+              <strong class="lock-badge" id="lockStatusBadge">Unlocked</strong>
+            </div>
+
+            <div class="lock-bar">
+              <div>
+                <strong id="lockBarTitle">Controls are unlocked</strong>
+                <p id="lockDescription">Use the lock before cleaning, refilling, or leaving the dispenser unattended. Locked mode blocks pump and auto dispense commands to improve safety and prevent unauthorized access.</p>
+              </div>
+              <div class="lock-toggle" role="group" aria-label="Dashboard lock control">
+                <button class="lock-option lock-enable" id="lockBtn">
+                  <span>Lock</span>
+                  <small>Block controls</small>
+                </button>
+                <button class="lock-option lock-disable selected" id="unlockBtn">
+                  <span>Unlock</span>
+                  <small>Allow controls</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="mode-layout">
+              <div class="mode-copy">
+                <h4>Safety behavior</h4>
+                <p>Locking the dashboard immediately stops the pump and prevents both automatic and manual dispensing until an operator unlocks it.</p>
+              </div>
+              <div class="manual-status">
+                <div>
+                  <span>Lock State</span>
+                  <strong id="lockStateText">Unlocked</strong>
+                </div>
+                <div>
+                  <span>Control Access</span>
+                  <strong id="controlAccessText">Allowed</strong>
+                </div>
+              </div>
+            </div>
+
+            <section class="cards-grid" aria-label="System summary">
+              <article class="stat-card">
+                <span class="card-icon">💧</span>
+                <p>Tank Level</p>
+                <strong id="levelCard">74%</strong>
+                <small id="levelHint">Healthy supply</small>
+              </article>
+              <article class="stat-card">
+                <span class="card-icon">🔍</span>
+                <p>IR Cup Sensor</p>
+                <strong id="cupCard">Waiting</strong>
+                <small>Hands-free dispensing</small>
+              </article>
+              <article class="stat-card">
+                <span class="card-icon">🚰</span>
+                <p>Pump State</p>
+                <strong id="pumpCard">Idle</strong>
+                <small>Smart delay enabled</small>
+              </article>
+              <article class="stat-card">
+                <span class="card-icon">📶</span>
+                <p>ESP32 Status</p>
+                <strong id="cloudCard">Online</strong>
+                <small id="esp32Hint">ESP32 connected</small>
+              </article>
+            </section>
+          </article>
+        </section>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
